@@ -341,6 +341,27 @@ describe("Messages refused before they are sent", () => {
     assert.equal(standIn().api.received.length, 0);
   });
 
+  it("fails when a download follows a redirect", async () => {
+    const requested: (string | undefined)[] = [];
+    const files = createServer(({ url }, response) => {
+      requested.push(url);
+      if (url === "/moved") response.writeHead(302, { location: "/file" });
+      response.end("file");
+    });
+    const url = `${await listen(files)}/moved`;
+
+    const response = await Send({
+      ...BASE,
+      attachments: [{ filename: "a.txt", url }],
+    });
+    files.close();
+
+    assert.equal(response.error?.code, "ATTACHMENT_FAILED");
+    assert.match(response.error.message, /HTTP 302/);
+    assert.deepEqual(requested, ["/moved"]);
+    assert.equal(standIn().api.received.length, 0);
+  });
+
   it("fails when a message goes out without an attachment that could not be read", async () => {
     const attachments = [
       { filename: "gone.txt", path: "no/such/file" },

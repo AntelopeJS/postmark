@@ -72,6 +72,7 @@ async function download(attachment: UrlAttachment): Promise<string> {
 
   try {
     const response = await fetch(url, {
+      redirect: "manual",
       signal: AbortSignal.timeout(getClient().timeoutMs),
     });
     if (!response.ok || !response.body) {
