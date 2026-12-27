@@ -52,6 +52,21 @@ const PRIORITY_HEADERS: Record<EmailPriority, PostmarkHeader[]> = {
 
 const STREAM_OPTION = "messageStream";
 
+/**
+ * How `JSON.stringify` writes half of a surrogate pair. Postmark refuses a whole batch request, or answers 500,
+ * when one of its messages holds one (observed 2026-12-27).
+ */
+const LONE_SURROGATE = /(?<!\\)(?:\\\\)*\\ud[89a-f]/;
+
+function refuseBrokenText(json: string): string {
+  if (LONE_SURROGATE.test(json)) {
+    throw new Error(
+      "A text of the message holds half of a character, such as an emoji cut by slice()",
+    );
+  }
+  return json;
+}
+
 function refuseUnsupported(field: string, message: string): never {
   throw new Refusal("UNSUPPORTED_OPTION", field, message);
 }
@@ -157,12 +172,14 @@ export async function buildEmail(
   params: EmailParams,
   load: AttachmentLoader,
 ): Promise<string> {
-  return JSON.stringify({
-    ...(await buildEnvelope(params, load)),
-    Subject: params.subject,
-    TextBody: params.text,
-    HtmlBody: params.html,
-  });
+  return refuseBrokenText(
+    JSON.stringify({
+      ...(await buildEnvelope(params, load)),
+      Subject: params.subject,
+      TextBody: params.text,
+      HtmlBody: params.html,
+    }),
+  );
 }
 
 export async function buildTemplateEmail(
@@ -185,15 +202,17 @@ export async function buildTemplateEmail(
 
   const envelope = await buildEnvelope(params, load);
   const TemplateModel = params.variables ?? {};
-  return /^\d+$/.test(template.id)
-    ? JSON.stringify({
-        ...envelope,
-        TemplateId: Number(template.id),
-        TemplateModel,
-      })
-    : JSON.stringify({
-        ...envelope,
-        TemplateAlias: template.id,
-        TemplateModel,
-      });
+  return refuseBrokenText(
+    /^\d+$/.test(template.id)
+      ? JSON.stringify({
+          ...envelope,
+          TemplateId: Number(template.id),
+          TemplateModel,
+        })
+      : JSON.stringify({
+          ...envelope,
+          TemplateAlias: template.id,
+          TemplateModel,
+        }),
+  );
 }
