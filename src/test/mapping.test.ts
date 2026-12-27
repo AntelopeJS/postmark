@@ -362,6 +362,33 @@ describe("Messages refused before they are sent", () => {
     assert.equal(standIn().api.received.length, 0);
   });
 
+  it("fails when a download that can never succeed is reported as retryable, or a passing failure as final", async () => {
+    const files = createServer(({ url }, response) => {
+      response.writeHead(Number(url?.slice(1))).end();
+    });
+    const origin = await listen(files);
+    const cases: [string, boolean][] = [
+      [`${origin}/302`, false],
+      [`${origin}/404`, false],
+      ["not a url", false],
+      ["ftp://127.0.0.1/a.txt", false],
+      [`${origin}/408`, true],
+      [`${origin}/429`, true],
+      [`${origin}/500`, true],
+      ["http://127.0.0.1:1/gone.txt", true],
+    ];
+
+    const results: [string, boolean | undefined][] = [];
+    for (const [url] of cases) {
+      const attachments = [{ filename: "a.txt", url }];
+      const { error } = await Send({ ...BASE, attachments });
+      results.push([url, error?.retryable]);
+    }
+    files.close();
+
+    assert.deepEqual(results, cases);
+  });
+
   it("fails when a message goes out without an attachment that could not be read", async () => {
     const attachments = [
       { filename: "gone.txt", path: "no/such/file" },

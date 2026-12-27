@@ -7,8 +7,8 @@ import type {
   UrlAttachment,
 } from "@antelopejs/interface-email";
 
-import { getClient } from "./client";
-import { Refusal } from "./responses";
+import { HTTP_TOO_MANY_REQUESTS, getClient } from "./client";
+import { HTTP_SERVER_ERROR_MIN, Refusal } from "./responses";
 
 export interface PostmarkAttachment {
   Name: string;
@@ -27,6 +27,13 @@ export const MAX_ATTACHMENT_BYTES = 7_500_000;
 
 /** Postmark refuses an attachment without a content type. */
 const DEFAULT_CONTENT_TYPE = "application/octet-stream";
+
+const WEB_PROTOCOLS = new Set(["http:", "https:"]);
+const HTTP_REQUEST_TIMEOUT = 408;
+const PASSING_REFUSALS = new Set([
+  HTTP_REQUEST_TIMEOUT,
+  HTTP_TOO_MANY_REQUESTS,
+]);
 
 async function readAll(
   source: AsyncIterable<Uint8Array>,
@@ -62,12 +69,12 @@ async function readFile(attachment: PathAttachment): Promise<string> {
 
 async function download(attachment: UrlAttachment): Promise<string> {
   const { filename, url } = attachment;
-  const refuse = (reason: string) =>
+  const refuse = (reason: string, retryable: boolean) =>
     new Refusal(
       "ATTACHMENT_FAILED",
       "attachments",
       `Attachment "${filename}" could not be downloaded: ${reason}`,
-      true,
+      retryable,
     );
 
   try {
@@ -76,12 +83,17 @@ async function download(attachment: UrlAttachment): Promise<string> {
       signal: AbortSignal.timeout(getClient().timeoutMs),
     });
     if (!response.ok || !response.body) {
-      throw refuse(`HTTP ${response.status}`);
+      const { status } = response;
+      throw refuse(
+        `HTTP ${status}`,
+        status >= HTTP_SERVER_ERROR_MIN || PASSING_REFUSALS.has(status),
+      );
     }
     return await readAll(response.body, filename);
   } catch (cause) {
     if (cause instanceof Refusal) throw cause;
-    throw refuse(cause instanceof Error ? cause.message : String(cause));
+    const reason = cause instanceof Error ? cause.message : String(cause);
+    throw refuse(reason, WEB_PROTOCOLS.has(URL.parse(url)?.protocol ?? ""));
   }
 }
 

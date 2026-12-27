@@ -138,6 +138,20 @@ describe("SendBatch", () => {
     assert.equal(other?.From, "news@example.com");
     assert.equal(downloads, 1);
   });
+
+  it("fails when an option left undefined on a message erases the default", async () => {
+    await SendBatch({
+      defaults: { from: "news@example.com", tags: ["news"] },
+      messages: messages(1).map((message) => ({
+        ...message,
+        from: undefined,
+        tags: undefined,
+      })),
+    });
+
+    const [sent] = standIn().api.accepted;
+    assert.deepEqual([sent?.From, sent?.Tag], ["news@example.com", "news"]);
+  });
 });
 
 describe("SendBatch when a request fails", () => {

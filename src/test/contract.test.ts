@@ -170,6 +170,31 @@ describe("Postmark contract", () => {
   });
 });
 
+describe("Postmark contract for broken text", () => {
+  useTarget();
+
+  it("fails when an emoji cut in half in one message fails the others", async () => {
+    const half = "\u{1F600}".slice(0, 1);
+    const message = { to: TO, subject: "Emoji", text: "\u{1F600} \\ud83d" };
+
+    const { responses } = await SendBatch({
+      messages: [
+        message,
+        { ...message, subject: half },
+        { ...message, metadata: { note: `\\${half}` } },
+        { ...message, metadata: { [half]: "note" } },
+        message,
+      ],
+    });
+
+    const refused = "INVALID_MESSAGE";
+    assert.deepEqual(
+      responses.map(({ error }) => error?.code),
+      [undefined, refused, refused, refused, undefined],
+    );
+  });
+});
+
 describe("Postmark contract for templates and streams", () => {
   useTarget();
 
