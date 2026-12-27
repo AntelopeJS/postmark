@@ -5,7 +5,7 @@ import { HTTP_TOO_MANY_REQUESTS, type Reply, type Verdict } from "./client";
 export const PROVIDER_NAME = "postmark";
 
 const HTTP_SUCCESS_MAX = 299;
-const HTTP_SERVER_ERROR_MIN = 500;
+export const HTTP_SERVER_ERROR_MIN = 500;
 
 const ACCEPTED = 0;
 const INVALID_TOKEN = 10;
