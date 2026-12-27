@@ -1,4 +1,5 @@
 import {
+  type BatchEmailMessage,
   type BatchEmailMessageResponse,
   type BatchEmailParams,
   type BatchEmailResponse,
@@ -130,13 +131,22 @@ export async function Send(params: EmailParams): Promise<EmailResponse> {
   return submit(EMAIL_PATH, await prepareEmail(params, loadAttachment));
 }
 
+function withDefaults(
+  message: BatchEmailMessage,
+  defaults: BatchEmailParams["defaults"],
+): BatchEmailMessage {
+  const given = Object.entries(message).filter(
+    ([, value]) => value !== undefined,
+  );
+  return { ...message, ...defaults, ...Object.fromEntries(given) };
+}
+
 export async function SendBatch(
   params: BatchEmailParams,
 ): Promise<BatchEmailResponse> {
-  const messages = params.messages.map((message) => ({
-    ...params.defaults,
-    ...message,
-  }));
+  const messages = params.messages.map((message) =>
+    withDefaults(message, params.defaults),
+  );
   const load = createSharedAttachmentLoader(messages);
   const prepared = messages.map((message) => () => prepareEmail(message, load));
   const results =
