@@ -308,6 +308,31 @@ describe("Messages refused before they are sent", () => {
     assert.equal(standIn().api.received.length, 0);
   });
 
+  it("fails when the whitelist drops an address the module cannot read, and reports a success", async () => {
+    standIn().configure({ emailWhitelist: ["@example\\.com$"] });
+    const named = "Ada <ada@example.com>";
+
+    const responses = [
+      await Send({ ...BASE, to: named }),
+      await Send({ ...BASE, cc: named }),
+      await Send({ ...BASE, bcc: named }),
+    ];
+
+    assert.deepEqual(
+      responses.map(({ error, success }) => [
+        success,
+        error?.code,
+        error?.field,
+      ]),
+      [
+        [false, "INVALID_ADDRESS", "to"],
+        [false, "INVALID_ADDRESS", "cc"],
+        [false, "INVALID_ADDRESS", "bcc"],
+      ],
+    );
+    assert.equal(standIn().api.received.length, 0);
+  });
+
   it("fails when a display name can add a header to the message", async () => {
     const name = "Ada\r\nBcc: victim@elsewhere.org";
 

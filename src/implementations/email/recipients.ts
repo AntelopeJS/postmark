@@ -38,7 +38,7 @@ export function getFirstRecipient(to: EmailAddress | EmailAddress[]): string {
   return first === undefined ? "" : extractEmail(first);
 }
 
-function formatAddress(address: EmailAddress, field: string): string {
+function readAddress(address: EmailAddress, field: string): EmailAddressObject {
   const { email, name } = toAddressObject(address);
   if (ADDRESS_BREAKERS.test(email)) {
     throw new Refusal(
@@ -54,6 +54,11 @@ function formatAddress(address: EmailAddress, field: string): string {
       `The display name of "${email}" holds a line break, which could add a header to the message`,
     );
   }
+  return { email, name };
+}
+
+function formatAddress(address: EmailAddress, field: string): string {
+  const { email, name } = readAddress(address, field);
   return name ? `"${name.replace(/[\\"]/g, "\\$&")}" <${email}>` : email;
 }
 
@@ -83,9 +88,9 @@ export function applyWhitelist<T extends Recipients>(params: T): T | undefined {
     return params;
   }
 
-  const keepAllowed = (addresses: EmailAddress | EmailAddress[] | undefined) =>
-    toList(addresses).filter((address) => {
-      const email = extractEmail(address);
+  const keepAllowed = (field: keyof Recipients) =>
+    toList(params[field]).filter((address) => {
+      const { email } = readAddress(address, field);
       const isAllowed = whitelist.some((pattern) => pattern.test(email));
       if (!isAllowed) {
         Logging.Warn(
@@ -95,7 +100,7 @@ export function applyWhitelist<T extends Recipients>(params: T): T | undefined {
       return isAllowed;
     });
 
-  const to = keepAllowed(params.to);
+  const to = keepAllowed("to");
   if (to.length === 0 && toList(params.to).length > 0) {
     Logging.Warn(
       "[postmark/email] All recipients filtered by whitelist, skipping message",
@@ -105,7 +110,7 @@ export function applyWhitelist<T extends Recipients>(params: T): T | undefined {
   return {
     ...params,
     to,
-    cc: keepAllowed(params.cc),
-    bcc: keepAllowed(params.bcc),
+    cc: keepAllowed("cc"),
+    bcc: keepAllowed("bcc"),
   };
 }
