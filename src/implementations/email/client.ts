@@ -47,6 +47,8 @@ export const HTTP_TOO_MANY_REQUESTS = 429;
 const TOKEN_HEADER = "x-postmark-server-token";
 const DEFAULT_BASE_URL = "https://api.postmarkapp.com";
 const DEFAULT_TIMEOUT_MS = 60_000;
+/** The longest delay of a Node.js timer. A longer one fires after 1 ms. */
+const MAX_TIMER_MS = 2_147_483_647;
 const DEFAULT_MAX_CONNECTIONS = 10;
 /** Postmark closed an idle connection after 90 seconds (observed 2026-12-22); closing first never writes to a dead one. */
 const IDLE_CONNECTION_MS = 60_000;
@@ -62,10 +64,32 @@ export function getClient(): Client {
   return client;
 }
 
+function checkLimit(
+  key: "maxConnections" | "timeoutMs",
+  value: number,
+  max: number,
+): number {
+  if (!Number.isInteger(value) || value < 1 || value > max) {
+    throw new Error(
+      `[postmark/email] Invalid config: ${key} must be a whole number from 1 to ${max}`,
+    );
+  }
+  return value;
+}
+
 export function setConfig(config: EmailClientConfig): void {
   http.validateHeaderValue(TOKEN_HEADER, config.serverToken);
   const baseUrl = config.baseUrl ?? DEFAULT_BASE_URL;
-  const maxConnections = config.maxConnections ?? DEFAULT_MAX_CONNECTIONS;
+  const timeoutMs = checkLimit(
+    "timeoutMs",
+    config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    MAX_TIMER_MS,
+  );
+  const maxConnections = checkLimit(
+    "maxConnections",
+    config.maxConnections ?? DEFAULT_MAX_CONNECTIONS,
+    Number.MAX_SAFE_INTEGER,
+  );
   const transport = new URL(baseUrl).protocol === "http:" ? http : https;
   const whitelist = (config.emailWhitelist ?? []).map(
     (pattern) => new RegExp(pattern),
@@ -77,7 +101,7 @@ export function setConfig(config: EmailClientConfig): void {
     maxConnections,
     transport,
     whitelist,
-    timeoutMs: config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    timeoutMs,
     agent: new transport.Agent({
       keepAlive: true,
       maxSockets: maxConnections,

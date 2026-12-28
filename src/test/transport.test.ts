@@ -36,6 +36,34 @@ function liveHeapBytes(): number {
   return process.memoryUsage().heapUsed;
 }
 
+describe("Configuration limits", () => {
+  const MAX_TIMER_MS = 2_147_483_647;
+  const standIn = useStandIn();
+
+  for (const [key, values] of [
+    ["timeoutMs", [0, -1, 1.5, Number.NaN, MAX_TIMER_MS + 1]],
+    ["maxConnections", [0, -1, 1.5, Number.NaN]],
+  ] as const) {
+    it(`fails when a ${key} no send can work with is accepted at the start`, async () => {
+      for (const value of values) {
+        await assert.rejects(
+          construct({ serverToken: "token", [key]: value }),
+          new RegExp(`${key} must be a whole number from 1 to `),
+          `${key}: ${value}`,
+        );
+      }
+    });
+  }
+
+  it("fails when the longest timeout or a single connection is refused", async () => {
+    standIn().configure({ timeoutMs: MAX_TIMER_MS, maxConnections: 1 });
+
+    const { success } = await Send(MESSAGE);
+
+    assert(success);
+  });
+});
+
 describe("Connections", () => {
   const standIn = useStandIn();
 

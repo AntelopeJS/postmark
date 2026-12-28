@@ -11,7 +11,7 @@ The AntelopeJS module that implements `@antelopejs/interface-email` on the Postm
 
 ## Versioning
 
-The `@antelopejs/interface-core` and `@antelopejs/interface-email` ranges appear in `package.json`, `playground/package.json`, and the compatibility table in `README.md`; when you change a minimum, change all three together. Every `@antelopejs/*` range stops below the next minor of its floor: `>=0.5.1 <0.6.0` on a 0.x package, `~1.23.3` on a 1.x one. The `dependency:ranges` step of `pnpm run checks` enforces it in every tracked `package.json`.
+The `@antelopejs/interface-core` and `@antelopejs/interface-email` ranges appear in `package.json`, `playground/package.json`, and the compatibility table in `README.md`; when you change a minimum, change all three together. Write every `@antelopejs/*` range as a tilde, such as `~0.5.1` or `~1.23.3`. The `dependency:ranges` step refuses any other form in every tracked `package.json`. It runs only under `pnpm exec antelopejs-checks --registry`, never in `pnpm run checks`.
 
 ## Tests
 

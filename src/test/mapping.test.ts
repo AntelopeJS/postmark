@@ -131,6 +131,33 @@ describe("What Postmark receives", () => {
   });
 });
 
+describe("Attachments with a source left undefined", () => {
+  const standIn = useStandIn();
+
+  it("fails when the undefined source is read instead of the given one", async () => {
+    const files = createServer((_, response) => response.end("from url"));
+    const url = await listen(files);
+    const content = Buffer.from("from content");
+    const attachments = [
+      { filename: "a", content, url: undefined },
+      { filename: "b", content, path: undefined },
+      { filename: "c", url, path: undefined },
+    ];
+
+    const response = await Send({ ...BASE, attachments });
+    files.close();
+
+    assert.equal(response.error, undefined);
+    const [sent] = standIn().api.accepted;
+    assert.deepEqual(
+      sent?.Attachments?.map(({ Content }) =>
+        Buffer.from(Content ?? "", "base64").toString(),
+      ),
+      ["from content", "from content", "from url"],
+    );
+  });
+});
+
 describe("What Postmark receives for a template", () => {
   const standIn = useStandIn();
   const lastMessage = () => standIn().api.received.at(-1)?.messages[0];
@@ -177,6 +204,16 @@ describe("What Postmark receives for a template", () => {
     });
     assert.equal(lastMessage()?.HtmlBody, "<b>Ada</b>");
   });
+
+  it("fails when an inline template with an undefined id is taken for a hosted one", async () => {
+    const template = { content: "Hello", type: "text", id: undefined } as const;
+
+    const response = await SendTemplate({ to: TO, subject: "Hi", template });
+
+    assert.equal(response.error, undefined);
+    assert.equal(standIn().api.received[0]?.path, "/email");
+    assert.equal(lastMessage()?.TextBody, "Hello");
+  });
 });
 
 describe("Personalized templates", () => {
@@ -202,6 +239,24 @@ describe("Personalized templates", () => {
       [
         ["ada@example.com", { week: "12", name: "Ada" }],
         ["bob@example.com", { week: "12", name: "you" }],
+      ],
+    );
+  });
+
+  it("fails when a recipient variable left undefined blanks the shared one", async () => {
+    await SendTemplate({
+      ...params,
+      recipientVariables: {
+        "ada@example.com": { name: undefined, week: "13" },
+        "bob@example.com": { name: "Bob" },
+      },
+    });
+
+    assert.deepEqual(
+      standIn().api.accepted.map(({ TemplateModel }) => TemplateModel),
+      [
+        { week: "13", name: "you" },
+        { week: "12", name: "Bob" },
       ],
     );
   });
@@ -305,6 +360,31 @@ describe("Messages refused before they are sent", () => {
     });
 
     assert.equal(response.error?.code, "INVALID_ADDRESS");
+    assert.equal(standIn().api.received.length, 0);
+  });
+
+  it("fails when the whitelist drops an address the module cannot read, and reports a success", async () => {
+    standIn().configure({ emailWhitelist: ["@example\\.com$"] });
+    const named = "Ada <ada@example.com>";
+
+    const responses = [
+      await Send({ ...BASE, to: named }),
+      await Send({ ...BASE, cc: named }),
+      await Send({ ...BASE, bcc: named }),
+    ];
+
+    assert.deepEqual(
+      responses.map(({ error, success }) => [
+        success,
+        error?.code,
+        error?.field,
+      ]),
+      [
+        [false, "INVALID_ADDRESS", "to"],
+        [false, "INVALID_ADDRESS", "cc"],
+        [false, "INVALID_ADDRESS", "bcc"],
+      ],
+    );
     assert.equal(standIn().api.received.length, 0);
   });
 

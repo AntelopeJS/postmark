@@ -97,6 +97,16 @@ async function download(attachment: UrlAttachment): Promise<string> {
   }
 }
 
+function isPathAttachment(
+  attachment: Attachment,
+): attachment is PathAttachment {
+  return "path" in attachment && attachment.path !== undefined;
+}
+
+function isUrlAttachment(attachment: Attachment): attachment is UrlAttachment {
+  return "url" in attachment && attachment.url !== undefined;
+}
+
 function isBase64Attachment(
   attachment: Attachment,
 ): attachment is Base64Attachment {
@@ -104,8 +114,8 @@ function isBase64Attachment(
 }
 
 async function readContent(attachment: Attachment): Promise<string> {
-  if ("path" in attachment) return readFile(attachment);
-  if ("url" in attachment) return download(attachment);
+  if (isPathAttachment(attachment)) return readFile(attachment);
+  if (isUrlAttachment(attachment)) return download(attachment);
   if (isBase64Attachment(attachment)) return attachment.content;
   return attachment.content.toString("base64");
 }
