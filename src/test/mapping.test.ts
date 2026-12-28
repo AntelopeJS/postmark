@@ -131,6 +131,33 @@ describe("What Postmark receives", () => {
   });
 });
 
+describe("Attachments with a source left undefined", () => {
+  const standIn = useStandIn();
+
+  it("fails when the undefined source is read instead of the given one", async () => {
+    const files = createServer((_, response) => response.end("from url"));
+    const url = await listen(files);
+    const content = Buffer.from("from content");
+    const attachments = [
+      { filename: "a", content, url: undefined },
+      { filename: "b", content, path: undefined },
+      { filename: "c", url, path: undefined },
+    ];
+
+    const response = await Send({ ...BASE, attachments });
+    files.close();
+
+    assert.equal(response.error, undefined);
+    const [sent] = standIn().api.accepted;
+    assert.deepEqual(
+      sent?.Attachments?.map(({ Content }) =>
+        Buffer.from(Content ?? "", "base64").toString(),
+      ),
+      ["from content", "from content", "from url"],
+    );
+  });
+});
+
 describe("What Postmark receives for a template", () => {
   const standIn = useStandIn();
   const lastMessage = () => standIn().api.received.at(-1)?.messages[0];
