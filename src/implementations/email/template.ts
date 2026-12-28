@@ -1,7 +1,9 @@
 import type {
+  BatchEmailMessage,
   EmailParams,
   EmailResponse,
   InlineTemplate,
+  JsonObject,
   ProviderTemplate,
   TemplateEmailParams,
 } from "@antelopejs/interface-email";
@@ -17,6 +19,17 @@ export function isProviderTemplate(
   template: ProviderTemplate | InlineTemplate,
 ): template is ProviderTemplate {
   return "id" in template && template.id !== undefined;
+}
+
+/** `values` over `defaults`: a value left undefined takes the default. */
+export function withDefaults<T extends BatchEmailMessage | JsonObject>(
+  values: T,
+  defaults: Partial<T> | undefined,
+): T {
+  const given = Object.entries(values).filter(
+    ([, value]) => value !== undefined,
+  );
+  return { ...values, ...defaults, ...Object.fromEntries(given) };
 }
 
 export function buildInlineTemplateEmailParams(
@@ -62,7 +75,10 @@ export function personalize(
   return recipients.map((to) => ({
     ...params,
     to,
-    variables: { ...params.variables, ...personal.get(extractEmail(to)) },
+    variables: withDefaults(
+      personal.get(extractEmail(to)) ?? {},
+      params.variables,
+    ),
   }));
 }
 

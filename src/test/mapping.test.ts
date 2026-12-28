@@ -243,6 +243,24 @@ describe("Personalized templates", () => {
     );
   });
 
+  it("fails when a recipient variable left undefined blanks the shared one", async () => {
+    await SendTemplate({
+      ...params,
+      recipientVariables: {
+        "ada@example.com": { name: undefined, week: "13" },
+        "bob@example.com": { name: "Bob" },
+      },
+    });
+
+    assert.deepEqual(
+      standIn().api.accepted.map(({ TemplateModel }) => TemplateModel),
+      [
+        { week: "13", name: "you" },
+        { week: "12", name: "Bob" },
+      ],
+    );
+  });
+
   it("fails when a partial failure looks like a success, or like something to retry", async () => {
     const response = await SendTemplate({
       ...params,
