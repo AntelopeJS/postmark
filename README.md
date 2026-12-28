@@ -71,6 +71,8 @@ export default defineConfig({
 | `maxConnections` | Optional limit on open connections. Default 10, the most that Postmark documents for one IP address.                                        |
 | `baseUrl`        | Optional API origin, for tests. Default `https://api.postmarkapp.com`.                                                                      |
 
+`timeoutMs` takes a whole number from 1 to 2147483647, and `maxConnections` a whole number from 1. The module does not start with any other value. It also refuses a value from `envOverrides`, which arrives as text: convert the variable in `antelope.config.ts` instead.
+
 Without a message sender or `defaultSender`, sending returns a `MISSING_SENDER` error. To restrict development recipients, set `emailWhitelist` to an array such as `["@example\\.com$"]`.
 
 > **Warning:** If filtering leaves no `to` recipients, the module skips the send and returns a successful response without a message ID, even if `cc` or `bcc` recipients remain. Do not treat this response as proof of delivery.
