@@ -177,6 +177,16 @@ describe("What Postmark receives for a template", () => {
     });
     assert.equal(lastMessage()?.HtmlBody, "<b>Ada</b>");
   });
+
+  it("fails when an inline template with an undefined id is taken for a hosted one", async () => {
+    const template = { content: "Hello", type: "text", id: undefined } as const;
+
+    const response = await SendTemplate({ to: TO, subject: "Hi", template });
+
+    assert.equal(response.error, undefined);
+    assert.equal(standIn().api.received[0]?.path, "/email");
+    assert.equal(lastMessage()?.TextBody, "Hello");
+  });
 });
 
 describe("Personalized templates", () => {

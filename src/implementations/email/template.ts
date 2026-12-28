@@ -16,7 +16,7 @@ import {
 export function isProviderTemplate(
   template: ProviderTemplate | InlineTemplate,
 ): template is ProviderTemplate {
-  return "id" in template;
+  return "id" in template && template.id !== undefined;
 }
 
 export function buildInlineTemplateEmailParams(
