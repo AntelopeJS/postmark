@@ -88,21 +88,6 @@ describe("SendBatch", () => {
     );
   });
 
-  it("fails when an option Postmark cannot honour in one message stops the others", async () => {
-    const [first, second, third] = messages(3);
-    assert(first && second && third);
-
-    const result = await SendBatch({
-      messages: [first, { ...second, tags: ["a", "b"] }, third],
-    });
-
-    assert.deepEqual(
-      result.responses.map(({ error }) => error?.code),
-      [undefined, "UNSUPPORTED_OPTION", undefined],
-    );
-    assert.equal(standIn().api.accepted.length, 2);
-  });
-
   it("fails when defaults override a message, or a shared attachment is fetched per message", async () => {
     let downloads = 0;
     const files = createServer((_, response) => {

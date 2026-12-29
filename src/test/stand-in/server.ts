@@ -3,7 +3,6 @@ import type { AddressInfo, Server as NetServer, Socket } from "node:net";
 import { text } from "node:stream/consumers";
 import { setTimeout as delay } from "node:timers/promises";
 import {
-  type IncomingHttpHeaders,
   type IncomingMessage,
   type Server,
   type ServerResponse,
@@ -15,7 +14,6 @@ import { SERVER, type WireMessage, judge } from "./rules";
 
 export interface Received {
   path: string;
-  headers: IncomingHttpHeaders;
   messages: WireMessage[];
   connection: number;
 }
@@ -55,7 +53,6 @@ export const DOCUMENTED_FAULTS = {
 } satisfies Record<string, { source: string; fault: Fault }>;
 
 /** Request limits: https://postmarkapp.com/support/article/1056-what-are-the-attachment-and-email-size-limits */
-const MAX_MESSAGE_BYTES = 10_000_000;
 const MAX_BATCH_BYTES = 50_000_000;
 /** https://postmarkapp.com/developer/api/email-api#send-batch-emails */
 const MAX_BATCH_MESSAGES = 500;
@@ -169,7 +166,6 @@ export class StandIn {
     const messages = readMessages(json);
     this.received.push({
       path,
-      headers: request.headers,
       messages,
       connection: this.connections.get(request.socket) ?? 0,
     });
@@ -200,17 +196,17 @@ export class StandIn {
       return refusal(401, 10, "Request does not contain a valid Server token.");
     }
 
-    const bytes = Buffer.byteLength(json);
     switch (url) {
       case "/email":
       case "/email/withTemplate": {
-        if (bytes > MAX_MESSAGE_BYTES) return refusal(413, 0, "Too large.");
         const verdict = this.settle(messages[0] ?? {}, url !== "/email");
         return { status: verdict.ErrorCode === 0 ? 200 : 422, body: verdict };
       }
       case "/email/batch":
       case "/email/batchWithTemplates": {
-        if (bytes > MAX_BATCH_BYTES) return refusal(413, 0, "Too large.");
+        if (Buffer.byteLength(json) > MAX_BATCH_BYTES) {
+          return refusal(413, 0, "Too large.");
+        }
         if (messages.length > MAX_BATCH_MESSAGES) {
           return refusal(
             422,

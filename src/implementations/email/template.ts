@@ -1,6 +1,5 @@
 import type {
   BatchEmailMessage,
-  EmailParams,
   EmailResponse,
   InlineTemplate,
   JsonObject,
@@ -30,20 +29,6 @@ export function withDefaults<T extends BatchEmailMessage | JsonObject>(
     ([, value]) => value !== undefined,
   );
   return { ...values, ...defaults, ...Object.fromEntries(given) };
-}
-
-export function buildInlineTemplateEmailParams(
-  params: TemplateEmailParams,
-  template: InlineTemplate,
-  content: string,
-): EmailParams {
-  const emailParams: EmailParams = { ...params, subject: params.subject ?? "" };
-  if (template.type === "html") {
-    emailParams.html = content;
-  } else {
-    emailParams.text = content;
-  }
-  return emailParams;
 }
 
 export function personalize(

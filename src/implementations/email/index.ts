@@ -20,7 +20,6 @@ import {
   loadAttachment,
 } from "./attachments";
 import {
-  buildInlineTemplateEmailParams,
   isProviderTemplate,
   personalize,
   summarize,
@@ -88,7 +87,11 @@ async function prepareTemplateEmail(
         params.variables ?? {},
       );
       return await prepareEmail(
-        buildInlineTemplateEmailParams(params, template, content),
+        {
+          ...params,
+          subject: params.subject ?? "",
+          ...(template.type === "html" ? { html: content } : { text: content }),
+        },
         load,
       );
     }
