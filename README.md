@@ -130,15 +130,10 @@ Use the Node.js version in `.nvmrc` and the pnpm version in the `packageManager`
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm prepack
-pnpm lint
-pnpm format:check
-pnpm knip
-pnpm typecheck
-pnpm test
+pnpm run checks
 ```
 
-Tests run against a local stand-in for Postmark. They need no server token and send no email. Nobody has run them on a real Postmark account yet; [Testing](./docs/2.testing.md#run-on-a-real-account) says how. Read the [contribution guidelines](CONTRIBUTING.md) before opening a pull request.
+Tests run against a local stand-in for Postmark. They need no server token and send no email. Nobody has run them on a real Postmark account yet; [Testing](./docs/2.testing.md#run-on-a-real-account) says how. Read the [contribution guidelines](https://github.com/AntelopeJS/.github/blob/main/CONTRIBUTING.md) before opening a pull request.
 
 ## Part of AntelopeJS
 

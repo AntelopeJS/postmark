@@ -2,11 +2,6 @@ import { defineConfig } from "@antelopejs/interface-core/config";
 
 export default defineConfig({
   name: "postmark-playground",
-  logging: {
-    channelFilter: {
-      "*": "INFO",
-    },
-  },
   modules: {
     postmark: {
       source: {

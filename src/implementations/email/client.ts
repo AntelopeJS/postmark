@@ -159,10 +159,6 @@ function exchange(
     };
 
     signal.addEventListener("abort", expire, { once: true });
-    if (signal.aborted) {
-      expire();
-      return;
-    }
 
     const request = transport.request(new URL(path, baseUrl), {
       method: "POST",
